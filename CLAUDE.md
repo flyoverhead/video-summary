@@ -15,3 +15,8 @@ Claude Code plugin (marketplace root; plugin lives in `video-summary/`). Python 
 - Caches go to `~/.cache/video-summary/<slug>` via `common.cache_dir`, never into the project folder.
 - Code without comments except a non-obvious why.
 - Commits: conventional, `git commit -s`, no AI attribution; work on `feat/*` branches, never commit to `main`.
+
+## Development standard
+
+Non-trivial changes follow the sdlc standard: run `/sdlc:change`. Artifacts go to
+`docs/changes/YYYY-MM-DD-<slug>/` and are committed with the code.

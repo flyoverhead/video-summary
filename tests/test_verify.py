@@ -1,4 +1,5 @@
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -318,11 +319,14 @@ QA_SCAN_SCRIPT = (
     'testsrc2=s=160x90:r=25:d=2,hue=h=240[f];[a][b][c][d][e][f]concat=n=6:v=1:a=0')
 
 
+QA_AMPLITUDE = 0.3
+
+
 @pytest.fixture(scope='session')
 def qa_clip(tmp_path_factory):
     path = tmp_path_factory.mktemp('qa') / 'qa.mp4'
     run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', QA_SCAN_SCRIPT,
-         '-f', 'lavfi', '-i', "aevalsrc='0.3*sin(2*PI*440*t)*not(between(t,3,6.5))':s=48000:d=10.6",
+         '-f', 'lavfi', '-i', f"aevalsrc='{QA_AMPLITUDE}*sin(2*PI*440*t)*not(between(t,3,6.5))':s=48000:d=10.6",
          '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(path)])
     return path
 
@@ -343,7 +347,7 @@ def test_parse_qa_reads_filters(qa_log):
     assert _span(parsed['silence'], 3.0, 6.5)
     assert any(abs(c - 8.52) < 0.1 for c in parsed['cuts']) and any(abs(c - 8.64) < 0.1 for c in parsed['cuts'])
     assert parsed['lufs'] == pytest.approx(-14.3, abs=0.5)
-    assert parsed['true_peak'] == pytest.approx(-5.8, abs=0.5)
+    assert parsed['true_peak'] == pytest.approx(20 * math.log10(QA_AMPLITUDE), abs=0.5)
 
 
 def test_parse_qa_empty_log():

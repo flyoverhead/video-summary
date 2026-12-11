@@ -1,0 +1,51 @@
+---
+
+name: ci
+
+'on':
+  push:
+    branches:
+      - main
+  pull_request:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  lint:
+    # The plugin targets macOS: Homebrew ffmpeg-full path, VideoToolbox encoders
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    steps:
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.13'
+
+      - name: Install tools
+        run: |
+          brew install ffmpeg-full shellcheck
+          /opt/homebrew/opt/ffmpeg-full/bin/ffmpeg -hide_banner -version | head -1
+          python -m pip install --upgrade pip
+          pip install pytest==9.2.0
+
+      - name: shellcheck
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
+
+      - name: Tests
+        run: python -m pytest -q
